@@ -1,4 +1,4 @@
-:root {color-scheme: light; font-family: "Source Sans 3", system-ui, sans-serif; color:#20332e; background:#f7f7f0; --green:#174f4b; --line:#cbd4cc}
+:root {color-scheme: light; font-family: "Source Sans 3", system-ui, sans-serif; color:#20332e; background:#f6f7f8; --green:#174f4b; --line:#cbd4cc}
 * {box-sizing:border-box}
 body{margin:0} header{background:#153c38;color:white}
 .bar,main{width:min(100% - 2.5rem,85rem);margin:auto}
