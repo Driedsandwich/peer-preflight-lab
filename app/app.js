@@ -9,9 +9,9 @@ const legend = [
 ];
 const actionNotes = {
   pin: "Keep this exact version. The next check compares against it.",
-  "pin-anyway": "Keep this version despite the reasons. Kept in this browser only.",
+  "pin-anyway": "Keep this version despite the reasons.",
   review: "Show the evidence behind each reason.",
-  block: "Remember not to run this peer. Kept in this browser only.",
+  block: "Remember not to run this peer.",
 };
 const severityLabels = { block: "Block", caution: "Caution", info: "Info" };
 const evidenceLabels = {
@@ -35,7 +35,12 @@ const reasons = byId("reason-list");
 const api = { lastResult: null };
 if (typeof window !== "undefined") window.peerPreflight = api;
 const networkUrl = new URL("./preflight", import.meta.url);
-byId("preflight-url").textContent = networkUrl.href;
+const urlBox = byId("preflight-url");
+urlBox.replaceChildren();
+networkUrl.href.split(/(?<=[/.])/).forEach((part, i) => {
+  if (i) urlBox.append(document.createElement("wbr"));
+  urlBox.append(part);
+});
 let latestCheck = null;
 let lockVersion = 0;
 let lastSaved;
@@ -91,7 +96,8 @@ for (const { name, description, expect } of samples) {
   button.textContent = name;
   button.setAttribute("aria-describedby", explanation.id);
   if (expect) {
-    const badge = element("span", "expect", "Expect: " + expect);
+    const badge = element("span", "expect");
+    badge.append(shape(expect), "Expect: " + expect);
     badge.id = "sample-" + name + "-expect";
     text.append(badge);
     button.setAttribute("aria-describedby", explanation.id + " " + badge.id);
@@ -200,8 +206,9 @@ function renderChanges({ changes, fingerprint }, demo) {
     for (const { line, text } of added) changeRow("+", "Added instruction", text, agent + ", line " + line);
     for (const { line, text } of removed) changeRow("−", "Removed instruction", text, agent + ", line " + line);
   }
-  for (const url of changes.destinations.added) changeRow("+", "Added destination", url);
-  for (const url of changes.destinations.removed) changeRow("−", "Removed destination", url);
+  const origin = (url) => url.replace(/\/$/, "");
+  for (const url of changes.destinations.added) changeRow("+", "New outbound origin", origin(url));
+  for (const url of changes.destinations.removed) changeRow("−", "Removed outbound origin", origin(url));
   list.hidden = list.childElementCount === 0;
   if (list.hidden) {
     note.textContent = !changes.hasSnapshots ? "Only a fingerprint is available for the pinned version."

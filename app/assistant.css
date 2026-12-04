@@ -2,7 +2,7 @@
 .assistant { margin-top: 4px; }
 .assistant > p { margin: 6px 0; }
 .assistant-note, #assistant-status { color: var(--text-muted); font-size: .875rem; }
-#preflight-url { overflow-wrap: anywhere; }
+#preflight-url { overflow-wrap: break-word; }
 
 /* The runtime reads these variables for its chat, settings and agent panels.
    The chat background below also uses --ns-bg. White text sits on --ns-primary (the
@@ -30,7 +30,14 @@
 
 /* Set the height once the runtime has mounted the chat, so a failed load leaves no
    empty box. */
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 720px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 440px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat { min-height: 0; border: 0; border-radius: 0; }
+#agent-app .ns-inputbar { border-top: 1px solid var(--border); padding-inline: 0; }
+#agent-app .ns-header { border-bottom: 1px solid var(--border); }
+#agent-app .ns-agents { padding: 0 0 0 12px; border: 0; border-left: 1px solid var(--border); border-radius: 0; background: transparent; }
+#agent-app .ns-anode { background: var(--surface); }
+#agent-app .ns-aicon { width: 10px; height: 10px; flex: none; border: 2px solid var(--text-muted); font-size: 0; transform: rotate(45deg) scale(.8); }
+#agent-app .ns-key-help { background: var(--surface-strong); }
 /* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
    --ns-bg, or bot replies lose their bubble. */
 #agent-app .ns-chat { background: var(--ns-bg); }
@@ -95,4 +102,27 @@ body > dialog button { margin-right: 8px; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
+}
+
+/* Page palette for the runtime's own parts: small text on the page's footnote size,
+   status in the warning pair, plain buttons as outlines (Send stays the one filled button). */
+#agent-app .ns-settings,
+#agent-app .ns-in-use,
+#agent-app .ns-hint,
+#agent-app .ns-key-providers small,
+#agent-app .ns-anode .ns-arole,
+#agent-app .ns-anode .ns-aaddr,
+#agent-app .ns-w-fdesc { font-size: 13px; }
+#agent-app .ns-llmbadge { border: 0; border-radius: 3px; background: var(--surface-strong); color: var(--warning); }
+#agent-app .ns-hint.warn { color: var(--warning); }
+#agent-app .ns-settings-body button:not(.ghost) {
+  border: 1px solid var(--text-muted);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+#agent-app .ns-settings-body button:not(.ghost):hover { background: var(--surface-strong); }
+@media (max-width: 450px) {
+  #agent-app .ns-start-actions { flex-direction: column; align-items: flex-start; gap: 4px; }
+  #agent-app .ns-start-actions button { align-self: flex-start; }
 }

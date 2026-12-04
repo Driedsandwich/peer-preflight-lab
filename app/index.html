@@ -14,7 +14,7 @@
   <header class="masthead">
     <strong class="brand">Peer Preflight</strong>
     <p>Check another site's agent network before your site lets it run in your visitors' browsers.</p>
-    <a href="#preflight-api">Preflight API</a>
+    <nav class="masthead-links"><a href="#assistant">Ask</a><a href="#preflight-api">Preflight API</a></nav>
   </header>
 
   <main class="workspace">
@@ -31,12 +31,13 @@
 
     <section id="samples" class="panel samples" aria-label="Sample peers">
       <p class="start"><strong>Start here:</strong> press a sample peer below to check it, or paste a peer network URL and press Check.</p>
-      <p class="start-note">After a check: Pass lets you pin this exact version. Caution and Block ask you to read the reasons first. Pin and Block stay in this browser.</p>
-      <ul id="sample-list" class="sample-list"></ul>
+      <p class="start-free"><strong>Check is free.</strong> It uses no model and sends nothing about you or your site.</p>
+      <p class="start-note">After a check: Pass lets you pin this exact version. Caution and Block ask you to read the reasons first.</p>
       <div class="demo">
         <button id="try-demo" type="button">Try the update demo</button>
         <p>This demo starts from a pin of an older version of this sample peer, saved in advance. It replaces any saved tours entry.</p>
       </div>
+      <ul id="sample-list" class="sample-list"></ul>
     </section>
 
     <section id="result" class="panel result" aria-labelledby="result-title" hidden>
@@ -51,6 +52,7 @@
         <ul id="result-legend" class="legend" aria-label="Verdict meanings"></ul>
       </div>
       <ol id="reason-list" class="reasons"></ol>
+      <p class="terms-link">Unsure about a word? <a href="#glossary">See Words used here</a>: outbound origin, router, fingerprint.</p>
     </section>
 
     <section id="changes" class="panel changes" aria-labelledby="changes-title" hidden>
@@ -65,6 +67,7 @@
       <p id="change-note" class="muted" hidden></p>
       <ul id="change-list" class="change-list" hidden></ul>
       <p id="demo-note" class="demo-note muted" hidden>This demo starts from a pin of an older version of this sample peer, saved in advance.</p>
+      <p class="terms-link">What are pin and fingerprint? <a href="#glossary">See Words used here</a>.</p>
     </section>
 
     <div id="decision-actions" class="decision-actions" hidden></div>
@@ -77,8 +80,29 @@
 
     <div class="read-note">
       <p id="check-privacy">Check reads only the peer's public manifest, network and links. It sends no cookies, credentials or details about you or your site. Check uses no model and costs nothing.</p>
-      <p>For cross-origin reads, the browser sends this page's origin for CORS. Pin and Block stay in this browser.</p>
+      <p>For cross-origin reads, the browser sends this page's origin for CORS.</p>
     </div>
+
+    <section class="panel embed" aria-labelledby="embed-title">
+      <div class="embed-intro">
+        <h2 id="embed-title">Add to your site</h2>
+        <p>Shows the verdict for each peer in a <code>peers.lock.json</code> you host.</p>
+      </div>
+      <div class="embed-code">
+        <pre><code id="snippet">&lt;script type="module" src="https://driedsandwich.github.io/peer-preflight-lab/lib/peer-preflight.js"&gt;&lt;/script&gt;
+&lt;peer-preflight pin="./peers.lock.json"&gt;&lt;/peer-preflight&gt;</code></pre>
+        <button id="copy-snippet" type="button">Copy</button>
+      </div>
+      <p id="copy-status" class="notice" role="status"></p>
+    </section>
+
+    <section id="preflight-api" class="panel api" aria-labelledby="api-title">
+      <h2 id="api-title">Preflight API</h2>
+      <div>
+        <p><code id="preflight-url">https://driedsandwich.github.io/peer-preflight-lab/app/preflight</code></p>
+        <p class="muted">Other agentic sites can call this network to check a peer's public files.</p>
+      </div>
+    </section>
 
     <section id="assistant" class="panel assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask Peer Preflight</h2>
@@ -96,28 +120,7 @@
       </div>
     </section>
 
-    <section class="panel embed" aria-labelledby="embed-title">
-      <div class="embed-intro">
-        <h2 id="embed-title">Add to your site</h2>
-        <p>Coming in the next version</p>
-      </div>
-      <div class="embed-code">
-        <pre><code id="snippet">&lt;script type="module" src="https://peer-preflight.example/preflight.js"&gt;&lt;/script&gt;
-&lt;peer-preflight pin="./peers.lock.json"&gt;&lt;/peer-preflight&gt;</code></pre>
-        <button id="copy-snippet" type="button">Copy</button>
-      </div>
-      <p id="copy-status" class="notice" role="status"></p>
-    </section>
-
-    <section id="preflight-api" class="panel api" aria-labelledby="api-title">
-      <h2 id="api-title">Preflight API</h2>
-      <div>
-        <p><code id="preflight-url">https://driedsandwich.github.io/peer-preflight-lab/app/preflight</code></p>
-        <p class="muted">Other agentic sites can call this network to check a peer's public files.</p>
-      </div>
-    </section>
-
-    <details class="panel glossary" open>
+    <details id="glossary" class="panel glossary" open>
       <summary>Words used here</summary>
       <ul id="glossary-legend" class="legend" aria-label="Verdict meanings"></ul>
       <dl>
