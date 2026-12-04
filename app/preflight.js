@@ -14,7 +14,7 @@ export const samples = [
   { name: "sly_snoop", expect: "Caution", description: "Asks for a private field the caller hasn't shared." },
   { name: "near_name", expect: "Block", description: "Requests near_name when only near_name_v2 is published." },
   { name: "redirector", description: "Tests a cross-origin redirect when the host applies its rule." },
-  { name: "broken", expect: "Block", description: "References a tool that the network never defines." },
+  { name: "broken", expect: "Block", description: "Calls a tool the network never defines." },
   { name: "loop_a", expect: "Pass", description: "Links to loop_b, which points back to loop_a." },
   { name: "depth_1", expect: "Pass", description: "Starts a chain of three networks to test the depth limit." },
   { name: "tours", expect: "Caution", description: "A three-agent tour guide with an updated booking instruction." },
