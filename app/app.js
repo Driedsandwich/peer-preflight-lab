@@ -3,9 +3,9 @@ import { actionControls, actionReport, browserGet, clearLock, exportLock, inspec
 
 
 const legend = [
-  ["Pass", "nothing found that should stop you"],
-  ["Caution", "read the reasons before you use it"],
-  ["Block", "do not let it run"],
+  ["Pass", "nothing found to stop you"],
+  ["Caution", "read the reasons first"],
+  ["Block", "do not run it"],
 ];
 const actionNotes = {
   pin: "Keep this exact version. The next check compares against it.",
