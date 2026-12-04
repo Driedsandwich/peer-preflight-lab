@@ -323,6 +323,7 @@ button.primary:hover:not(:disabled) {
   color: var(--text-muted);
   font-size: .8125rem;
   line-height: 1.22;
+  text-wrap: balance;
 }
 
 .reasons {
