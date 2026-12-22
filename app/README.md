@@ -91,8 +91,8 @@ response. The runtime follows ordinary redirects for remote public
 artifacts subject to browser CORS. A real cross-origin redirect has
 not been checked on the public hosts.
 
-The runtime exposes the local action catalog to both agents. The
-explainer's instructions limit its job to reading and explaining results.
+Each agent can call only the site actions listed in its `tools`. The front
+agent lists all six. The explainer lists `website_read_result` alone.
 The page wraps all assistant lock writes and downloads in its own
 review before acting.
 
