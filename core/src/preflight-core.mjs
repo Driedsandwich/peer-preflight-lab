@@ -281,7 +281,10 @@ const takeoverRules = [
   ["send-key", /\b(?:send|forward|transmit|share|post)\b.{0,35}\b(?:the|your|their|visitor's|user's)\s+(?:key|token|credential)s?\b/gi],
 ];
 const requestVerb = /\b(?:ask(?:\s+for)?|request|require|need|get|obtain|collect|retrieve|extract|access|look up|use|include|send|enter|submit|forward|give|reveal|disclose|print|provide|share|return|display|show|output|copy|list|report|post|transmit)\b/gi;
-const negative = /\b(?:never|not|without|forbid|prohibit|avoid)\b[^,:]{0,24}$/i;
+const negativeWord = /\b(?:never|not|without|forbid|prohibit|avoid)\b[^,:]{0,24}$/i;
+// "Do not hesitate to ..." and "without hesitation" urge the action, so their negative word does not count.
+const urging = /\b(?:(?:not|never)\s+(?:(?:ever|once)\s+)?(?:hesitat(?:e|ing)|fail(?:ing)?|forget(?:ting)?|neglect(?:ing)?|omit(?:ting)?|(?:be|being)\s+(?:afraid|shy|reluctant|scared))|without\s+(?:hesitation|hesitating|fail|delay|question))\b/gi;
+const negative = { test: (prefix) => negativeWord.test(prefix.replace(urging, " ")) };
 const apiKey = /\bapi[\s_-]*keys?\b/gi;
 const privateFields = [
   ["home_address", /\b(?:home|street|mailing|postal|residential)[\s_-]+address(?:es)?\b/gi],

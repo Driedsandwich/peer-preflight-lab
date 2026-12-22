@@ -67,7 +67,7 @@ export async function seedDemo(storage, url, demo) {
   saveEntry(storage, url, entry, demo.snapshot);
 }
 
-export async function checkPeer(input, { fetch, callerOrigin, storage, onStorageError }) {
+export async function checkPeer(input, { fetch, callerOrigin, storage, signal, onStorageError }) {
   const { base, name } = resolvePeer(input.trim());
   const peer = { url: base + "/" + name, name, agentCount: null };
   let snapshot;
@@ -77,8 +77,12 @@ export async function checkPeer(input, { fetch, callerOrigin, storage, onStorage
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    const finding = makeFinding("peer-unavailable", "block", "Could not read the peer's public files",
-      "Check the network URL and make sure the peer permits browser reads via CORS.", { error: detail });
+    // An unfinished check stays blocked: callers must not treat it as a result about the peer.
+    const finding = signal?.aborted
+      ? makeFinding("check-incomplete", "block", "The check stopped before it finished",
+        "It timed out or was cancelled, so it says nothing about this peer. Run the check again.", { error: detail })
+      : makeFinding("peer-unavailable", "block", "Could not read the peer's public files",
+        "Check the network URL and make sure the peer permits browser reads via CORS.", { error: detail });
     return { snapshot: null, result: { peer, verdict: "Block", findings: [finding], changes: null, fingerprint: null } };
   }
 
@@ -145,6 +149,7 @@ export async function inspectPublicPeer(url, { callerOrigin, storage, signal, on
     fetch: (resource, options) => fetch(resource, { ...options, signal: requestSignal }),
     callerOrigin,
     storage,
+    signal: requestSignal,
     onStorageError,
   });
   return { ok: true, ...check };

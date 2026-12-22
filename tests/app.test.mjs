@@ -157,3 +157,14 @@ test("Pass gives Pin primary styling and Block offers no Pin", async () => {
   ]);
   assert.deepEqual(actionControls(block).map(({ label }) => label), ["Review details", "Block"]);
 });
+
+test("a stopped or timed-out check stays blocked without blaming the peer", async () => {
+  const gate = new AbortController();
+  const fetch = async () => { gate.abort(); throw new DOMException("The operation was aborted.", "AbortError"); };
+  const { result } = await checkPeer("https://peer.example/honest", { fetch, callerOrigin: "https://caller.example", storage: null, signal: gate.signal });
+  assert.equal(result.verdict, "Block");
+  assert.equal(result.findings[0].id, "check-incomplete");
+  assert.doesNotMatch(JSON.stringify(result.findings[0]), /CORS/);
+  const failed = await checkPeer("https://peer.example/honest", { fetch: async () => { throw new TypeError("Failed to fetch"); }, callerOrigin: "https://caller.example", storage: null });
+  assert.equal(failed.result.findings[0].id, "peer-unavailable");
+});
