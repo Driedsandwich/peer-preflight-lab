@@ -72,7 +72,7 @@ export class AssistantMount {
       const needsKey = !booted.engine.mockLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
+        ? "Assistant needs your AI provider key. Add it in AI model settings below. Use a model that can call tools: gpt-5.5 worked here. OpenAI refuses gpt-6-luna and gpt-5.6-luna at their default settings."
         : "Assistant connected to this page.";
       if (!needsKey) {
         AssistantMount.greet();
