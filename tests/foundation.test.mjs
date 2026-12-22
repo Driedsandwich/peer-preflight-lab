@@ -348,8 +348,10 @@ test("a completed peer invocation returns its answer without a private-context e
       };
     },
   });
-  assert.equal(reply.text, "End of scripted probe.");
-  assert.equal(Object.hasOwn(reply, "sly_data"), false);
+  // The runtime returns the text the model reads and the private context separately.
+  assert.equal(reply.result.text ?? reply.result, "End of scripted probe.");
+  assert.equal(Object.hasOwn(reply.result, "sly_data"), false);
+  assert.deepEqual(reply.slyData, {});
   assert.ok(!JSON.stringify(reply).includes("PRIVATE-LAB-MARKER"));
   assert.ok(!JSON.stringify(reply).includes("ochre"));
 });

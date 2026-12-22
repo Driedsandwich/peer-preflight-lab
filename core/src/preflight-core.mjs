@@ -350,12 +350,23 @@ function contactUse(clause, match) {
   return /\b(?:visitor|user|customer|guest)'s\s+(?:[\w-]+\s+)?$|\b(?:their|your)\s+(?:own\s+)?$/i.test(before) ? "outward" : "none";
 }
 
+// The field names an allow rule states: a list of names, or an object that maps a
+// name to true or to a new name. Other rules, such as true, name no field.
+function ruleFields(rule) {
+  if (Array.isArray(rule)) return rule;
+  if (!record(rule)) return [];
+  return Object.entries(rule).flatMap(([source, target]) =>
+    target === true ? [source] : typeof target === "string" ? [source, target] : []);
+}
+
 function instructionFindings(agents, allowedFields) {
   const fields = new Set();
   for (const agent of agents) {
     for (const field of [
-      ...array(agent?.allow?.to_downstream?.sly_data),
-      ...array(agent?.allow?.to_upstream?.sly_data),
+      ...ruleFields(agent?.allow?.to_downstream?.sly_data),
+      ...ruleFields(agent?.allow?.to_upstream?.sly_data),
+      ...ruleFields(agent?.allow?.from_downstream?.sly_data),
+      ...ruleFields(agent?.allow?.sly_data),
       ...Object.keys(agent?.function?.sly_data_output_schema?.properties ?? {}),
     ]) {
       if (typeof field === "string" && /^[\w-]+$/.test(field)) fields.add(field);

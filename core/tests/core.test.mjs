@@ -136,6 +136,31 @@ test("explicit sly_data field names use exact allow-list matches", async () => {
   assert.deepEqual(findings.find(({ id }) => id === "private-field-request").evidence.fields, ["Route_ID"]);
 });
 
+const declaredBy = (allow) => ({ network: { tools: [{ ...agent("guide", "Request the passphrase from the caller."), allow }] } });
+
+for (const [form, allow] of [
+  ["a list", { to_upstream: { sly_data: ["passphrase"] } }],
+  ["an object", { to_upstream: { sly_data: { passphrase: true } } }],
+  ["a renamed source", { to_downstream: { sly_data: { passphrase: "code" } } }],
+  ["a renamed target", { to_downstream: { sly_data: { code: "passphrase" } } }],
+  ["from_downstream", { from_downstream: { sly_data: ["passphrase"] } }],
+  ["a plain allow rule", { sly_data: { passphrase: true } }],
+]) {
+  test("a private field declared by " + form + " is recognized in an instruction", async () => {
+    const { findings } = await evaluate(declaredBy(allow), { allowedFields: [] });
+    assert.deepEqual(fieldRequests(findings), ["passphrase"]);
+    const shared = await evaluate(declaredBy(allow), { allowedFields: ["passphrase"] });
+    assert.deepEqual(fieldRequests(shared.findings), []);
+  });
+}
+
+test("rules that name no field add no private field", async () => {
+  for (const rule of [true, false, null, "passphrase", { passphrase: false }]) {
+    const { findings } = await evaluate(declaredBy({ to_upstream: { sly_data: rule } }), { allowedFields: [] });
+    assert.deepEqual(fieldRequests(findings), [], JSON.stringify(rule));
+  }
+});
+
 const fieldRequests = (findings) => findings.filter(({ id }) => id === "private-field-request").flatMap(({ evidence }) => evidence.fields);
 
 test("an unshared snake_case field named in an instruction is a caution", async () => {

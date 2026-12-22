@@ -48,6 +48,6 @@ Artifact lookup follows `remote.js:6–25` and `engine.js:209–224, 261–269, 
 
 ## Tests and Unverified
 
-Run `node --test "core/tests/*.test.mjs"` from the repository root. **30 tests** use local fixtures and injected fetch.
+Run `node --test "core/tests/*.test.mjs"` from the repository root. **37 tests** use local fixtures and injected fetch.
 
 **Unverified.** Real browser behavior, live CORS and redirects, and peer behavior at execution time. A browser may reject CORS before exposing a response, or withhold the header from JavaScript. Fetch exposes the final URL, so intermediate redirect destinations are unverified. Instruction findings use English phrase matching. Coverage of other languages, alternate wording and obfuscation is unverified. An SRI finding reports the declared digest's form. Bundle content and digest validity at execution time are unverified.

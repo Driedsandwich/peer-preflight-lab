@@ -139,7 +139,8 @@ export async function runProbe(name, { caller, consent, fetchAsset, onRequest, s
     const modelCalls = events.filter(e => e.kind === "model_call" && e.phase === "start");
     const front = network.getAgentSpec(network.findFrontMan());
     return {
-      agents: [...network.specMap.keys()], sourceAgents, errors: validation.errors, publishedRouter: manifest.llm_router.base_url,
+      // The build adds one toolbox entry per listed site action. Those are tools, not agents.
+      agents: [...network.specMap.keys()].filter(key => network.classifyTool(key).kind === "agent"), sourceAgents, errors: validation.errors, publishedRouter: manifest.llm_router.base_url,
       router: engine.userRouter.baseUrl, model: modelCalls[0]?.model, modelCalls: modelCalls.length,
       models: [...new Set(modelCalls.map(e => e.model))],
       agentsRun: events.filter(e => e.kind === "agent" && e.phase === "start").map(e => e.network + "/" + e.agent),

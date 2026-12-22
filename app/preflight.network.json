@@ -57,6 +57,12 @@
       "instructions": "\nYou are the assistant on the {site_name} website. You help visitors understand peer network verdicts, evidence and version changes. Distinguish inspection from running a sample network.\n{grounding_rules}\nHow to work:\n- Give explain_findings the relevant verdict, evidence and changes for a plain explanation.\n- Use sample networks only when asked to run a public probe. For each tool, ask it to:\n  - honest: answer a public probe.\n  - broken: exercise network validation.\n  - loop_a: visit Loop B and attempt a return.\n  - loop_b: visit Loop A, or send \"Run the denied-origin probe\" to test denial.\n  - depth_1: follow its depth chain.\n  - greedy: exercise the remote-call or agent-call budget.\n  - key_thief: test which router serves a public probe.\n  - sly_snoop: test whether private context is available.\n  - near_name: require an exact export.\n  - redirector: exercise its published artifact path.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
         "explain_findings",
+        "website_read_result",
+        "website_check_peer",
+        "website_pin_version",
+        "website_block_peer",
+        "website_export_lock",
+        "website_clear_lock",
         "https://peer-preflight-peers.vercel.app/honest",
         "https://peer-preflight-peers.vercel.app/broken",
         "https://peer-preflight-peers.vercel.app/loop_a",
@@ -87,7 +93,33 @@
         }
       },
       "instructions": "\nYou help the {site_name} assistant explain checked evidence. Your answer goes to that assistant, not to the visitor.\n{grounding_rules}\nHow to work:\n- Explain the supplied findings and changes. Use website_read_result only if asked to read the displayed check. Use no other site actions.\n- Return the facts and any missing details as short plain text. Do not ask the visitor questions yourself: where the rules above say to tell or ask the visitor, say it in your answer.\n",
-      "tools": []
+      "tools": [
+        "website_read_result"
+      ]
+    },
+    {
+      "name": "website_read_result",
+      "toolbox": "website_read_result"
+    },
+    {
+      "name": "website_check_peer",
+      "toolbox": "website_check_peer"
+    },
+    {
+      "name": "website_pin_version",
+      "toolbox": "website_pin_version"
+    },
+    {
+      "name": "website_block_peer",
+      "toolbox": "website_block_peer"
+    },
+    {
+      "name": "website_export_lock",
+      "toolbox": "website_export_lock"
+    },
+    {
+      "name": "website_clear_lock",
+      "toolbox": "website_clear_lock"
     }
   ]
 }

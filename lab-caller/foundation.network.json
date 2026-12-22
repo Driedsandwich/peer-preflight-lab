@@ -77,7 +77,13 @@
         }
       },
       "instructions": "Read the lab selection with website_read_check. {grounding}",
-      "tools": []
+      "tools": [
+        "website_read_check"
+      ]
+    },
+    {
+      "name": "website_read_check",
+      "toolbox": "website_read_check"
     }
   ],
   "link_labels": {
