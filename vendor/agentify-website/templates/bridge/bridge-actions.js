@@ -8,6 +8,8 @@
 import { SiteData } from "../js/site-data.js";
 // TODO: keep this import only if the site shares a write ("Share writes" in linking.md).
 import { WriteWindow } from "./write-window.js";
+// Parsing a page needs the runtime's Trusted Types policy where the site turns them on.
+import { trustedHtml } from "../runtime/trusted-types.js";
 
 /**
  * Shares this site's reads, and any write, with the partner sites that call its network.
@@ -20,12 +22,21 @@ import { WriteWindow } from "./write-window.js";
 class BridgeActions {
   /**
    * The sites allowed to call these reads, as exact origins with the port.
-   * TODO: list the sites that call this one. "*" shares a read with every site on the web:
-   * use it only for facts the public page already shows, such as times, prices or a menu.
+   * TODO: list the sites that call this one. Every read uses this list unless it sets
+   * EVERY_SITE instead, so never put "*" here.
    */
   static CALLERS = [
     "https://partner.example",
   ];
+
+  /**
+   * Every site on the web, for a read that returns only what the public page shows, such
+   * as times, prices or a menu.
+   * TODO: use the owner's answer from the checkpoint. Set a read's callerOrigins to
+   * EVERY_SITE only if the owner confirmed it for that read; with no answer, or if the
+   * owner is unsure, it keeps CALLERS. Writes never use it.
+   */
+  static EVERY_SITE = ["*"];
 
   /**
    * The site's page, for facts that only its HTML holds.
@@ -100,7 +111,7 @@ class BridgeActions {
     if (!response.ok) {
       throw new Error(`The site's page answered ${response.status}.`);
     }
-    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    const page = new DOMParser().parseFromString(trustedHtml(await response.text()), "text/html");
     // A parsed page resolves links against this frame's address. A base element makes
     // them resolve against the page's own address, as they do on the page.
     const base = page.createElement("base");

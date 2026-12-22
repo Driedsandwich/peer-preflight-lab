@@ -478,6 +478,26 @@ class AgentifiedSiteTest {
   }
 
   /**
+   * Every write the bridge shares lists the exact sites that may make it, never "*".
+   * "*" would let any site on the web open this site's window with a change it chose
+   * ("Share writes" in references/linking.md). The runtime itself accepts "*" for any action.
+   */
+  static async testSharedWritesListExactCallers() {
+    const shared = await AgentifiedSiteTest.bridgeActions();
+    for (const [name, definition] of shared) {
+      // The runtime's defaults: no effect means a write, and no availability means local-only.
+      const effect = definition.effect || "write";
+      const availability = definition.availability || "local-only";
+      if (effect === "read" || availability === "local-only") {
+        continue;
+      }
+      const callers = definition.callerOrigins || [];
+      assert.ok(callers.length > 0, `${name} is shared through the bridge but lists no callers.`);
+      assert.ok(!callers.includes("*"), `${name} has effect "${effect}" but is shared with every site ("*"). List the exact sites that may make it.`);
+    }
+  }
+
+  /**
    * The front agent can call the read tool and gets a succeeded receipt back.
    *
    * :param t: The test context from node:test.
@@ -900,10 +920,38 @@ class AgentifiedSiteTest {
   // move the setup and helpers above into one module, such as site_harness.mjs, that
   // each file imports. Never import a .test.mjs file: its tests would run again. Compare
   // the whole page with document.snapshot().
+
+  /**
+   * The chat asks for a key only when the site uses a real model, does not pay for it,
+   * and has no key. A site that pays for its router needs no key from the visitor.
+   */
+  static async testNeedsKey() {
+    assert.equal(AssistantMount.needsKey(AgentifiedSiteTest.engineWith({})), true);
+    assert.equal(AssistantMount.needsKey(AgentifiedSiteTest.engineWith({byokKey: "demo"})), true);
+    assert.equal(AssistantMount.needsKey(AgentifiedSiteTest.engineWith({byokKey: "sk-visitor-0000"})), false);
+    assert.equal(AssistantMount.needsKey(AgentifiedSiteTest.engineWith({publisherFundedLLM: true})), false);
+    assert.equal(AssistantMount.needsKey(AgentifiedSiteTest.engineWith({mockLLM: true})), false);
+  }
+
+  /**
+   * An engine stand-in with no key, a real model and no publisher funding.
+   *
+   * :param fields: The fields to change.
+   * :return: The stand-in.
+   */
+  static engineWith(fields) {
+    return {
+      mockLLM: false,
+      publisherFundedLLM: false,
+      byokKey: "",
+      ...fields,
+    };
+  }
 }
 
 test("network is valid, has no demo mode and keeps its grounding and partner rules", AgentifiedSiteTest.testNetworkIsValid);
 test("agentTools are local-only page actions or shared bridge actions, with no TODO left", AgentifiedSiteTest.testActionsMatchManifest);
+test("a shared write lists exact callers, never \"*\"", AgentifiedSiteTest.testSharedWritesListExactCallers);
 test("front agent reads page state through a website tool", AgentifiedSiteTest.testReadActionRunsAsTool);
 test("the write tool changes the state and refuses an unknown ID", AgentifiedSiteTest.testWriteActionChangesState);
 test("irreversible action needs confirmation and a decline changes nothing", AgentifiedSiteTest.testIrreversibleActionNeedsConfirmation);
@@ -919,3 +967,4 @@ test("the consent card gets focus, and focus then returns to the chat", Agentifi
 test("a visitor typing in the page's form keeps focus when a consent card appears", AgentifiedSiteTest.testConsentLeavesFocusInThePage);
 // This one changes the page for good, so it runs last.
 test("an approved irreversible call stores the record", AgentifiedSiteTest.testApprovedIrreversibleCall);
+test("the chat asks for a key only when the site needs one from the visitor", AgentifiedSiteTest.testNeedsKey);

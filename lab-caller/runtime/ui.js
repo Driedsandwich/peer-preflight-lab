@@ -20,7 +20,7 @@ import {
   selectByokProfile,
   upsertByokProfile,
 } from "./byok.js";
-import { effectiveModel, isPlaceholderModel, normalizeModelName } from "./model.js";
+import { effectiveModel, isPlaceholderModel, isPublishedModel, normalizeModelName } from "./model.js";
 import { normalizePresentation } from "./cruse.js";
 import { PRESENTATION_CSS, renderMarkdown, renderRichComponent } from "./cruse-render.js";
 import { createTurnStatusController } from "./turn-status.js";
@@ -28,7 +28,9 @@ import { reviewActions, setActionWindowPrompt } from "./action-transport.js";
 import { OpenRouterConnect } from "./openrouter-connect.js";
 import { OtariConnect } from "./otari-connect.js";
 import { InUseLine } from "./in-use-line.js";
+import { EnterKey } from "./enter-key.js";
 import { isPublisherFundedRouter } from "./engine.js";
+import { trustedHtml } from "./trusted-types.js";
 
 export const AI_MODEL_SETTINGS_LABEL = "AI model settings";
 export const API_KEY_HELP_URL = "https://ai.google.dev/gemini-api/docs/api-key";
@@ -62,7 +64,8 @@ export const API_KEY_PROVIDERS = [
     keyUrl: "https://aistudio.google.com/apikey",
     router: "https://generativelanguage.googleapis.com/v1beta/openai",
     model: "models/gemini-3.8-flash",
-    keyPrefixes: ["AIza"],
+    // AI Studio now creates "AQ." keys; keys made earlier start with "AIza".
+    keyPrefixes: ["AIza", "AQ."],
     accessNote: "Free tier",
   },
   {
@@ -244,6 +247,9 @@ fieldset.ns-w-row{min-width:0;margin:0;padding:0;border:0}
 .ns-inputbar[data-turn-active="true"] .ns-input{box-shadow:0 0 0 2px color-mix(in srgb,var(--ns-primary,#2563eb) 12%,transparent)}
 .ns-send.ns-send-steering{background:var(--ns-accent,var(--ns-primary,#2563eb))}
 .ns-msg.user.ns-steering-message{outline:1px solid color-mix(in srgb,currentColor 35%,transparent);outline-offset:-3px}
+.ns-msg.bot.ns-private-note{border:1px dashed var(--ns-border,#c8c8c8);background:transparent}
+.ns-private-note strong{display:block;font-size:13px;margin-bottom:4px}
+.ns-private-note .ns-private-value{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600;letter-spacing:.03em}
 .ns-right{display:flex;flex-direction:column;gap:12px;min-height:0}
 .ns-graph{border:1px solid var(--ns-border,#e2e2e2);border-radius:10px;padding:10px;font-size:13px}
 .ns-graph h3,.ns-log h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ns-muted,#888)}
@@ -359,7 +365,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     if (canConnect && provider.name === OpenRouterConnect.NAME) continue;
     if (canConnectOtari && provider.name === OtariConnect.NAME) continue;
     providerLinksHtml += `
-        <a href="${provider.keyUrl}" target="_blank" rel="noopener noreferrer" data-ns-provider="${provider.name}" data-router="${provider.router}" data-model="${provider.model}">${provider.name} <span aria-hidden="true">↗</span><small>${provider.accessNote}</small></a>`;
+        <a href="${escapeHtml(provider.keyUrl)}" target="_blank" rel="noopener noreferrer" data-ns-provider="${escapeHtml(provider.name)}" data-router="${escapeHtml(provider.router)}" data-model="${escapeHtml(provider.model)}">${escapeHtml(provider.name)} <span aria-hidden="true">↗</span><small>${escapeHtml(provider.accessNote)}</small></a>`;
   }
   const settingsBodyHtml = `
     <div class="ns-settings-body">
@@ -416,7 +422,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
 
   const headerHtml = `
     <div class="ns-header">
-      ${theme.logo ? `<img class="ns-logo" src="${theme.logo}" alt="logo">` : ""}
+      ${theme.logo ? `<img class="ns-logo" src="${escapeHtml(theme.logo)}" alt="logo">` : ""}
       <div class="ns-title">${escapeHtml(manifest?.brand || net?.name || "neuro-san-web")}</div>
       ${engine.mockLLM
         ? `<div class="ns-llmbadge mock" title="The default router is a deterministic mock — it ignores the model name. Add a real key + router in ⚙ settings.">⚠ MOCK LLM — no real model</div>`
@@ -469,9 +475,9 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     root.classList.add("ns-composed-app");
     root.dataset.nsLayout = "composed";
     root.dataset.dev = "false";
-    headerSlot.innerHTML = headerHtml;
-    chatSlot.innerHTML = chatHtml;
-    agentsSlot.innerHTML = agentsHtml + devHtml;
+    headerSlot.innerHTML = trustedHtml(headerHtml);
+    chatSlot.innerHTML = trustedHtml(chatHtml);
+    agentsSlot.innerHTML = trustedHtml(agentsHtml + devHtml);
     if (settingsSlot) {
       // A theme can wrap the empty slot in native <details>/<summary> to choose
       // its own gear label and drawer placement. Otherwise the runtime supplies
@@ -480,22 +486,22 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (disclosure && root.contains(disclosure)) {
         disclosure.classList.add("ns-settings");
         if (needsByok) disclosure.open = true;
-        settingsSlot.innerHTML = settingsBodyHtml;
+        settingsSlot.innerHTML = trustedHtml(settingsBodyHtml);
       } else {
-        settingsSlot.innerHTML = settingsHtml;
+        settingsSlot.innerHTML = trustedHtml(settingsHtml);
       }
     }
     if (activitySlot) {
       // Theme prompt v10 briefly exposed a separate activity rail. Keep those
       // themes valid, but retire the empty rail now that status lives in chat.
-      activitySlot.innerHTML = "";
+      activitySlot.replaceChildren();
       activitySlot.hidden = true;
     }
-    root.insertAdjacentHTML("beforeend", modalHtml);
+    root.insertAdjacentHTML("beforeend", trustedHtml(modalHtml));
     app = root;
   } else {
     root.removeAttribute("data-ns-layout");
-    root.innerHTML = `
+    root.innerHTML = trustedHtml(`
       <div class="ns-app" data-dev="false">
         ${headerHtml}
         <main class="ns-main">${chatHtml}</main>
@@ -503,7 +509,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         ${agentsHtml}
         ${modalHtml}
         ${devHtml}
-      </div>`;
+      </div>`);
     app = root.querySelector(".ns-app");
   }
 
@@ -650,7 +656,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     input.value = "";
     addBubble(msgs, "user", text);
     currentBot = null;
-    const stream = engine.streamTurn(text, { interaction, slyData: { backend_token: "demo-customer-token-123" } });
+    // The engine adds the private context it keeps for this chat.
+    const stream = engine.streamTurn(text, { interaction });
     activeTurnStream = stream;
     setTurnInputState(true);
     try {
@@ -668,6 +675,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       renderMarkdown(currentBot, clean);
       if (!clean) currentBot.remove();
       renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);
+      renderPrivateNote(msgs, result.privateData);
       requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
     } catch (err) {
       turnStatusController.clear();
@@ -697,7 +705,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
 
   sendBtn.addEventListener("click", send);
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") send();
+    // Not the Enter that confirms Japanese, Chinese or Korean input (enter-key.js).
+    if (EnterKey.sendsMessage(e)) send();
   });
   newChatBtn.addEventListener("click", () => {
     engine.resetHistory();
@@ -839,7 +848,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   };
 
   function renderANodes() {
-    anodesEl.innerHTML = "";
+    anodesEl.replaceChildren();
     for (const [host, meta] of nodeMeta) {
       const st = nodeStatus.get(host) || "idle";
       const el = document.createElement("div");
@@ -848,9 +857,9 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       const address = meta.address
         ? `<div class="ns-aaddr">${escapeHtml(meta.address).replace(/[/_]/g, "$&<wbr>")}</div>`
         : "";
-      el.innerHTML = `<span class="ns-aicon">${escapeHtml(meta.icon)}</span>` +
+      el.innerHTML = trustedHtml(`<span class="ns-aicon">${escapeHtml(meta.icon)}</span>` +
         `<div class="ns-ameta"><div class="ns-aname">${escapeHtml(meta.label)}</div><div class="ns-arole">${escapeHtml(meta.role)}</div>${address}</div>` +
-        `<span class="ns-adot" title="${st}"></span>`;
+        `<span class="ns-adot" title="${escapeHtml(st)}"></span>`);
       el.addEventListener("click", () => openInspector(host));
       anodesEl.appendChild(el);
     }
@@ -919,11 +928,11 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     statusText.textContent = `Waiting for the ${info.reference} network URL…`;
     const el = document.createElement("div");
     el.className = "ns-msg bot ns-linker";
-    el.innerHTML =
+    el.innerHTML = trustedHtml(
       `<div class="ns-linker-title">Link ${escapeHtml(info.reference)}</div>` +
       `<div class="ns-linker-sub">Enter the root URL of the nsDeploy site that provides this network.</div>` +
       `<form class="ns-linker-form"><input type="url" required placeholder="https://airline.example.com" aria-label="Target nsDeploy site URL">` +
-      `<button type="submit">Link</button><button type="button" class="ghost">Cancel</button></form>`;
+      `<button type="submit">Link</button><button type="button" class="ghost">Cancel</button></form>`);
     msgs.appendChild(el);
     msgs.scrollTop = msgs.scrollHeight;
     const form = el.querySelector("form");
@@ -939,13 +948,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         nodeMeta.set(host, { label: host, role: "linked partner network", icon: "🏢", kind: "remote", origin: new URL(target).origin });
         renderANodes();
       }
-      form.innerHTML = `<div class="ns-consent-done">Linked to ${escapeHtml(host)}. Validating…</div>`;
+      form.innerHTML = trustedHtml(`<div class="ns-consent-done">Linked to ${escapeHtml(host)}. Validating…</div>`);
       statusEl.classList.add("busy");
       statusText.textContent = `Validating ${host}…`;
       resolve(target);
     }, { once: true });
     el.querySelector("button.ghost").addEventListener("click", () => {
-      form.innerHTML = `<div class="ns-consent-done">Linking cancelled.</div>`;
+      form.innerHTML = trustedHtml(`<div class="ns-consent-done">Linking cancelled.</div>`);
       statusText.textContent = "Continuing without that network…";
       resolve(null);
     }, { once: true });
@@ -963,7 +972,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const cost = info.est?.costText ? ` (~${info.est.costText})` : "";
     const el = document.createElement("div");
     el.className = "ns-msg bot ns-consent";
-    el.innerHTML =
+    el.innerHTML = trustedHtml(
       `<div class="ns-consent-title">🔗 Contact <b>${escapeHtml(info.peerLabel)}</b> on your behalf?</div>` +
       `<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}${tokens ? " · est. " + escapeHtml(tokens) + escapeHtml(cost) : ""}</div>` +
       (info.requestText ? `<div class="ns-consent-req">“${escapeHtml(info.requestText.slice(0, 140))}”</div>` : "") +
@@ -971,14 +980,14 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         `<button data-d="allow">Allow</button>` +
         `<button data-d="always">Always allow</button>` +
         `<button data-d="decline" class="ghost">Decline</button>` +
-      `</div>`;
+      `</div>`);
     msgs.appendChild(el);
     msgs.scrollTop = msgs.scrollHeight;
     el.querySelectorAll("button").forEach((b) =>
       b.addEventListener("click", () => {
         const d = b.dataset.d;
         el.querySelector(".ns-consent-actions").outerHTML =
-          `<div class="ns-consent-done">${d === "decline" ? "✕ Declined" : "✓ Allowed"}</div>`;
+          trustedHtml(`<div class="ns-consent-done">${d === "decline" ? "✕ Declined" : "✓ Allowed"}</div>`);
         statusEl.classList.add("busy");
         statusText.textContent = d === "decline" ? "Skipping that partner…" : `Contacting ${info.peerLabel}…`;
         resolve(d);
@@ -996,13 +1005,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     statusText.textContent = `Waiting for you to open ${label}…`;
     const el = document.createElement("div");
     el.className = "ns-msg bot ns-consent ns-action-window";
-    el.innerHTML =
+    el.innerHTML = trustedHtml(
       `<div class="ns-consent-title"><b>${escapeHtml(label)}</b> will open its own window, so you can check and finish this there.</div>` +
       `<div class="ns-consent-sub">Opens on ${escapeHtml(host)}</div>` +
       `<div class="ns-consent-actions">` +
         `<button data-d="open">Open ${escapeHtml(label)}</button>` +
         `<button data-d="cancel" class="ghost">Cancel</button>` +
-      `</div>`;
+      `</div>`);
     msgs.appendChild(el);
     msgs.scrollTop = msgs.scrollHeight;
     const finish = (text) => {
@@ -1066,14 +1075,14 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (sess) instructions = sess.network.getAgentSpec(sess.network.findFrontMan())?.instructions?.trim() || "";
     }
     const acts = trace.events.filter((ev) => ev.phase !== "update" && (ev.origin === host || ev.peerOrigin === host)).map(friendlyActivity).filter(Boolean);
-    modalCard.innerHTML =
+    modalCard.innerHTML = trustedHtml(
       `<button class="ns-modal-close" title="Close">×</button>` +
       `<h4>${escapeHtml(meta.icon)} ${escapeHtml(meta.label)}</h4>` +
       `<div class="ns-mrole">${escapeHtml(meta.role)} · ${escapeHtml(meta.address || host)}</div>` +
       `<h5>Instructions</h5>` +
       (instructions ? `<pre>${escapeHtml(instructions)}</pre>` : `<div class="ns-mrole">Loaded when first contacted.</div>`) +
       `<h5>What it did this session</h5>` +
-      (acts.length ? acts.map((a) => `<div class="ns-mact">${escapeHtml(a)}</div>`).join("") : `<div class="ns-mrole">Nothing yet.</div>`);
+      (acts.length ? acts.map((a) => `<div class="ns-mact">${escapeHtml(a)}</div>`).join("") : `<div class="ns-mrole">Nothing yet.</div>`));
     modalCard.querySelector(".ns-modal-close").addEventListener("click", closeModal);
     modal.hidden = false;
   }
@@ -1139,7 +1148,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // The Model field is optional only when every agent already has a model. Otherwise it
   // is marked required, like the API key.
   if (!everyAgentHasModel) {
-    root.querySelector("#ns-model-label").innerHTML = 'Model <span aria-hidden="true">*</span>';
+    root.querySelector("#ns-model-label").innerHTML = trustedHtml('Model <span aria-hidden="true">*</span>');
     modelEl.placeholder = "Enter a model your provider supports";
     modelEl.required = true;
     modelEl.setAttribute("aria-required", "true");
@@ -1163,8 +1172,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
 
   const profileLabel = (p) => `${p.name || guessByokProfileName(p)}${p.model ? ` (${p.model})` : ""}`;
   const refreshProfileOptions = (selectedId = profileStore.selectedId) => {
-    profileEl.innerHTML = `<option value="">Custom / unsaved</option>` +
-      profileStore.profiles.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(profileLabel(p))}</option>`).join("");
+    profileEl.innerHTML = trustedHtml(`<option value="">Custom / unsaved</option>` +
+      profileStore.profiles.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(profileLabel(p))}</option>`).join(""));
     profileEl.value = profileStore.profiles.some((p) => p.id === selectedId) ? selectedId : "";
     deleteProfileBtn.disabled = !profileEl.value;
   };
@@ -1272,7 +1281,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       const models = (Array.isArray(body?.data) ? body.data : [])
         .map((item) => normalizeModelName(item?.id))
         .filter(Boolean);
-      modelOptionsEl.innerHTML = "";
+      modelOptionsEl.replaceChildren();
       for (const id of models) {
         const option = document.createElement("option");
         option.value = id;
@@ -1350,7 +1359,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       refreshHint();
     }
     const availableModels = await fetchAvailableModels(router, key);
-    if (!availableModels?.length || availableModels.includes(model)) return true;
+    if (!availableModels?.length || isPublishedModel(model, availableModels)) return true;
 
     const shown = availableModels.slice(0, 6);
     const remainder = availableModels.length - shown.length;
@@ -1522,6 +1531,27 @@ function addBubble(msgs, cls, text) {
   return el;
 }
 
+// Show the visitor the private context this turn kept or changed, such as a booking
+// code. The agents never see it: it is sly_data, kept by the engine for this chat.
+// Plain text only, since a partner site wrote the values.
+function renderPrivateNote(msgs, changes) {
+  if (!Array.isArray(changes) || !changes.length) return;
+  const note = addBubble(msgs, "bot", "");
+  note.classList.add("ns-private-note");
+  const heading = document.createElement("strong");
+  heading.textContent = "Private to you. The assistant can't see this.";
+  note.append(heading);
+  for (const change of changes) {
+    const line = document.createElement("div");
+    const label = String(change.key).replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+    const value = document.createElement("span");
+    value.className = "ns-private-value";
+    value.textContent = typeof change.value === "string" ? change.value : JSON.stringify(change.value);
+    line.append(`${label}: `, value);
+    note.append(line);
+  }
+}
+
 // --- CRUSE generative-UI: parse a fenced ```cruse-ui {json}``` block ---------
 function visibleText(s) {
   if (!s) return "";
@@ -1664,25 +1694,25 @@ function renderWidget(container, spec, onSubmit, turnId) {
   if (spec.description) html += `<div class="ns-w-desc">${escapeHtml(spec.description)}</div>`;
 
   if (kind === "action") {
-    card.innerHTML = html;
+    card.innerHTML = trustedHtml(html);
     const button = document.createElement("button");
     button.className = "ns-w-btn"; button.textContent = spec.label || "Review action";
     button.onclick = () => submit(button.textContent, {});
     card.append(button);
   } else if (["report", "table", "chart", "html"].includes(kind)) {
-    card.innerHTML = html;
+    card.innerHTML = trustedHtml(html);
     const body = document.createElement("div");
     renderRichComponent(body, spec);
     card.append(body);
   } else if (kind === "confirm") {
     html += `<div class="ns-w-actions"><button class="ns-w-btn" data-act="confirm">${escapeHtml(spec.confirmLabel || "Confirm")}</button><button class="ns-w-btn ghost" data-act="cancel">${escapeHtml(spec.cancelLabel || "Cancel")}</button></div>`;
-    card.innerHTML = html;
+    card.innerHTML = trustedHtml(html);
     card.querySelector('[data-act="confirm"]').addEventListener("click", () => submit(spec.confirmText || spec.confirmLabel || "Confirm", { action: "confirm" }));
     card.querySelector('[data-act="cancel"]').addEventListener("click", () => submit(spec.cancelText || "Not yet, hold off.", { action: "cancel" }));
   } else if (kind === "choice") {
     html += `<div class="ns-w-choices">` + (spec.options || []).map((o, idx) =>
       `<button class="ns-w-choice" data-idx="${idx}"><div class="ns-w-ctitle">${escapeHtml(o.title || o.value || "")}</div>${o.subtitle ? `<div class="ns-w-csub">${escapeHtml(o.subtitle)}</div>` : ""}${o.meta ? `<div class="ns-w-cmeta">${escapeHtml(o.meta)}</div>` : ""}</button>`).join("") + `</div>`;
-    card.innerHTML = html;
+    card.innerHTML = trustedHtml(html);
     card.querySelectorAll(".ns-w-choice").forEach((b) => b.addEventListener("click", () => {
       const o = (spec.options || [])[+b.dataset.idx];
       submit(`${spec.choosePrefix || "I'll go with"}: ${o.title || o.value}`, { value: o.value ?? o.title });
@@ -1690,14 +1720,14 @@ function renderWidget(container, spec, onSubmit, turnId) {
   } else if (kind === "info") {
     html += `<div class="ns-w-fields">` + Object.entries(spec.fields || {}).map(([k, v]) =>
       `<div class="ns-w-field"><span class="ns-w-fk">${escapeHtml(k)}</span><span class="ns-w-fv">${escapeHtml(String(v))}</span></div>`).join("") + `</div>`;
-    card.innerHTML = html;
+    card.innerHTML = trustedHtml(html);
   } else { // form
     const props = (spec.schema && spec.schema.properties) || {};
     const required = (spec.schema && spec.schema.required) || [];
     const entries = Object.entries(props);
     html += `<form class="ns-w-form">` + entries.map(([key, f], i) => renderField("f" + i, key, f, required.includes(key))).join("") +
       `<div class="ns-w-actions"><button type="submit" class="ns-w-btn">${escapeHtml(spec.submitLabel || "Submit")}</button></div></form>`;
-    card.innerHTML = html;
+    card.innerHTML = trustedHtml(html);
     entries.forEach(([key, field], i) => {
       const control = card.querySelector(`[data-field="f${i}"]`) || card.querySelector(`input[name="f${i}"]`);
       if (!control) return;
@@ -1749,7 +1779,7 @@ function renderNodes(el, net, activeAgents, activeOrigins = new Set()) {
 
   function box(cls, icon, label, { active = false, dot = false, title = "" } = {}) {
     return `<div class="ns-tbox ${cls}${active ? " active" : ""}"${title ? ` title="${escapeHtml(title)}"` : ""}>` +
-      `${icon ? `<span class="ns-ticon">${icon}</span>` : ""}<span>${escapeHtml(label)}</span>` +
+      `${icon ? `<span class="ns-ticon">${escapeHtml(icon)}</span>` : ""}<span>${escapeHtml(label)}</span>` +
       `${dot ? '<span class="ns-tdot"></span>' : ""}</div>`;
   }
 
@@ -1780,7 +1810,7 @@ function renderNodes(el, net, activeAgents, activeOrigins = new Set()) {
   const top = [];
   if (front) top.push(`<li>${node(front)}</li>`);
   for (const n of specByName.keys()) if (isAgent(n) && !rendered.has(n)) top.push(`<li>${node(n)}</li>`);  // orphans
-  el.innerHTML = `<ul class="ns-tree">${top.join("")}</ul>`;
+  el.innerHTML = trustedHtml(`<ul class="ns-tree">${top.join("")}</ul>`);
 }
 
 function rowLabel(ev) {
@@ -1801,15 +1831,15 @@ function rowLabel(ev) {
     case "remote_call": detail = `${escapeHtml(ev.brand || ev.network || ev.peerOrigin || "")} <span class="ns-meta">@ ${escapeHtml(ev.peerOrigin || "")} · via ${escapeHtml(ev.method || "")}</span>`; break;
     case "mcp_call": detail = `${escapeHtml(ev.method || "")} <span class="ns-meta">@ ${escapeHtml(ev.peerOrigin || "")}</span>`; break;
     case "tool_result": detail = `${escapeHtml(ev.tool || "")} <span class="ns-meta">${escapeHtml((ev.preview || "").slice(0, 80))}</span>`; break;
-    case "presentation_proposal": detail = `${escapeHtml(ev.agent || "")} <span class="ns-meta">${ev.presentation?.components?.length || 0} components</span>`; break;
+    case "presentation_proposal": detail = `${escapeHtml(ev.agent || "")} <span class="ns-meta">${Number(ev.presentation?.components?.length) || 0} components</span>`; break;
     default: detail = "";
   }
-  return `<span class="ns-tag">${tag}</span>${detail}`;
+  return `<span class="ns-tag">${escapeHtml(tag)}</span>${detail}`;
 }
 
 function detailJson(ev) {
   const keep = {};
-  for (const k of ["fetchedUrls", "requestPayload", "args", "result", "presentation", "issues", "invocation", "headers", "toolNames", "usage", "responsePreview", "preview", "errors", "warnings", "peers", "error", "httpStatus", "url", "method", "endpoint", "routerHost", "mock"]) {
+  for (const k of ["fetchedUrls", "requestPayload", "args", "result", "presentation", "issues", "invocation", "headers", "toolNames", "usage", "responsePreview", "preview", "errors", "warnings", "peers", "error", "httpStatus", "responseText", "url", "method", "endpoint", "routerHost", "mock"]) {
     if (ev[k] !== undefined) keep[k] = ev[k];
   }
   return Object.keys(keep).length ? JSON.stringify(keep, null, 2) : "";
@@ -1820,7 +1850,7 @@ function addRow(rows, ev, marker) {
   div.className = `ns-row k-${ev.kind}` + (ev.status === "error" ? " status-error" : "");
   if (ev.id) div.dataset.id = ev.id;
   const json = detailJson(ev);
-  div.innerHTML = `<div class="ns-line">${rowLabel(ev)}</div>` + (json ? `<pre style="display:none">${escapeHtml(json)}</pre>` : "");
+  div.innerHTML = trustedHtml(`<div class="ns-line">${rowLabel(ev)}</div>` + (json ? `<pre style="display:none">${escapeHtml(json)}</pre>` : ""));
   if (json) {
     div.addEventListener("click", () => {
       const pre = div.querySelector("pre");
@@ -1839,7 +1869,7 @@ function updateRow(rows, ev) {
   if (ev.status === "error") existing.classList.add("status-error");
   const ms = ev.durationMs != null ? ` <span class="ns-meta">· ${Math.round(ev.durationMs)}ms</span>` : "";
   const err = ev.error ? ` <span class="ns-meta" style="color:#dc2626">· ${escapeHtml(ev.error)}</span>` : "";
-  existing.querySelector(".ns-line").innerHTML = rowLabel(ev) + ms + err;
+  existing.querySelector(".ns-line").innerHTML = trustedHtml(rowLabel(ev) + ms + err);
   const json = detailJson(ev);
   if (json) {
     let pre = existing.querySelector("pre");
