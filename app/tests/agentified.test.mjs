@@ -242,6 +242,8 @@ test("block waits for review, preserves the pin when declined and saves Block wh
   assert.equal(saved()[args.url].verdict, "Block");
   assert.equal(id("decision-actions").querySelector('[data-action="pin"]').disabled, true);
   assert.equal((await action("check_peer", { url: args.url })).findings[0].id, "locally-blocked");
+  await page.check(args.url);
+  assert.match(id("change-note").textContent, /version you blocked/);
 });
 
 test("bad write arguments, Block verdicts and stale fingerprints leave every entry and panel intact", async () => {

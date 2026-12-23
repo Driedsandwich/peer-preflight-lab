@@ -161,7 +161,9 @@ function renderReasons(findings) {
   }
 }
 
-function renderChanges({ changes, fingerprint }, demo) {
+function renderChanges({ changes, fingerprint, findings }, demo) {
+  // A saved block is compared too, so do not call that version pinned.
+  const saved = findings.some(({ id }) => id === "locally-blocked") ? "Blocked" : "Pinned";
   const hashes = byId("hashes");
   const list = byId("change-list");
   const note = byId("change-note");
@@ -181,7 +183,7 @@ function renderChanges({ changes, fingerprint }, demo) {
   }
 
   const { before, after } = changes.fingerprint;
-  for (const [hash, word, label] of [[before, "Pinned", "Pinned fingerprint"], [after, "Now", "Current fingerprint"]]) {
+  for (const [hash, word, label] of [[before, saved, saved + " fingerprint"], [after, "Now", "Current fingerprint"]]) {
     if (hashes.childNodes.length) {
       const arrow = element("span", "hash-arrow", "→");
       arrow.setAttribute("aria-hidden", "true");
@@ -211,8 +213,9 @@ function renderChanges({ changes, fingerprint }, demo) {
   for (const url of changes.destinations.removed) changeRow("−", "Removed outbound origin", origin(url));
   list.hidden = list.childElementCount === 0;
   if (list.hidden) {
-    note.textContent = !changes.hasSnapshots ? "Only a fingerprint is available for the pinned version."
+    note.textContent = !changes.hasSnapshots ? "Only a fingerprint is available for the " + saved.toLowerCase() + " version."
       : changes.changed ? "The fingerprint changed in other published content."
+      : saved === "Blocked" ? "This is the version you blocked. Clear the lock to compare again."
       : "No changes since the pinned version.";
     note.hidden = false;
   }

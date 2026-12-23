@@ -117,8 +117,9 @@ export async function checkPeer(input, { fetch, callerOrigin, storage, signal, o
   }
   if (changes?.changed) {
     const instructionsChanged = changes.instructions.length > 0;
+    const saved = findings.some(({ id }) => id === "locally-blocked") ? "blocked" : "pinned";
     findings.unshift(makeFinding("pin-changed", "caution",
-      instructionsChanged ? "Instructions changed since the pinned version" : "Publication changed since the pinned version",
+      (instructionsChanged ? "Instructions" : "Publication") + " changed since the " + saved + " version",
       "The current fingerprint differs from the one saved in this browser.",
       { before: changes.fingerprint.before, after: changes.fingerprint.after }));
   }
