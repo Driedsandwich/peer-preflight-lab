@@ -21,6 +21,8 @@ Every address is written once, in [`lab-caller/origins.js`](lab-caller/origins.j
 
 The `denied` check needs an origin that is on `peer_policy.deny_origins` and is never contacted. Locally it is the peer server's other loopback name, `http://127.0.0.1:8082`. Publicly it is `https://denied-peer.invalid`. `.invalid` is a name the standards reserve so that it should never resolve (general knowledge, not tested here), so a refusal that failed would still be unlikely to reach a real site. This value is this lab's own choice. Nothing in the task named a public denied origin.
 
+**Where your key is kept.** **Save and start** saves the key in this browser's `localStorage`, which every page on the same origin shares, and in the tab's `sessionStorage`. On the public site that origin is `driedsandwich.github.io`: scripts on any page there can read the key, including pages outside this project, and our other agentic pages there will use the saved setup. Do not enter a key on a shared computer. To remove it, open **AI model settings** and **Advanced settings**, choose the setup, select **Delete setup**, and close every tab where you entered it. A copy hosted elsewhere shares the key with the pages of its own origin in the same way. The seven checks on `lab.html` need no key.
+
 ## Reproduce the offline checks
 
 From the repository root, with Node 22 on PATH, run

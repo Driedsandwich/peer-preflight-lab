@@ -40,6 +40,8 @@ Otari and `alibaba/qwen3.8-flash`. A provider key is required for model calls.
 When finished with a saved setup, use **Delete setup** in AI model settings
 and close the tab.
 
+**Where your key is kept.** **Save and start** saves the key in this browser's `localStorage`, which every page on the same origin shares, and in the tab's `sessionStorage`. On the public site that origin is `driedsandwich.github.io`: scripts on any page there can read the key, including pages outside this project, and our other agentic pages there will use the saved setup. Do not enter a key on a shared computer. To remove it, open **AI model settings** and **Advanced settings**, choose the setup, select **Delete setup**, and close every tab where you entered it. A copy hosted elsewhere shares the key with the pages of its own origin in the same way. Checking, pinning and blocking need no key.
+
 ## For calling sites
 
 When another site calls Peer Preflight, the network executes in the calling
