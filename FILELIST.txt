@@ -1,6 +1,7 @@
 ./FILELIST.txt
 ./LICENSE
 ./README.md
+./index.html
 ./lab-caller/.well-known/nsdeploy-agent.json
 ./lab-caller/.well-known/nsdeploy.json
 ./lab-caller/agent-manifest.json

@@ -85,8 +85,10 @@ async function shown(name) {
 }
 async function pendingDialog(work) {
   // Wait for the registry's execute callback and its site module import.
-  for (let attempt = 0; attempt < 20 && !dialog()?.open; attempt++) {
-    await new Promise((resolve) => setImmediate(resolve));
+  // The import reads from disk, so wait by time: a busy machine can need many turns.
+  const deadline = Date.now() + 10_000;
+  while (!dialog()?.open && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
   }
   assert.ok(dialog()?.open, "expected a review dialog");
   const current = dialog();
